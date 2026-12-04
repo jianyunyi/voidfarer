@@ -19,10 +19,7 @@ export function createWorld(seed = 1) {
     station: { ...STATION },
     cargo: Object.fromEntries(RESOURCE_TYPES.map((resource) => [resource.id, 0])),
     credits: 0, delivered: 0, deliveredCargo: Object.fromEntries(RESOURCE_TYPES.map((r) => [r.id, 0])),
-    log: [
-      { time: 0, text: 'Kestrel Anchorage · survey charter received.', type: 'system' },
-      { time: 0, text: 'Seven worlds. One ship. Bring their stories home.', type: 'system' },
-    ],
+    log: [],
     events: [], banner: null, activePlanet: null, docked: true,
     scanActive: false, scanBoost: 1, summary: null, emptyFuelTime: 0,
     leftDock: false, holdWarning: false, lowFuelWarning: false, trailClock: 0,
@@ -75,7 +72,13 @@ function collectSurvey(world, planet) {
   world.remaining += reward.seconds || 0;
   world.scanBoost += reward.scanBoost || 0;
   const resource = RESOURCE_TYPES.find((item) => item.id === planet.resource);
-  addLog(world, `${planet.name}: +${planet.units} ${resource.name}. ${planet.benefit}.`, 'collect');
+  const decision = reward.seconds ? 'Beacon extends the return window; continue the survey.'
+    : reward.scanBoost ? 'Faster scans make the outer worlds viable.'
+      : reward.fuel ? 'Reserve recovered; continue toward the next survey.'
+        : 'Samples secured; plot the next approach.';
+  const benefit = reward.fuel && !planet.benefit.includes('%')
+    ? `${planet.benefit}; +${reward.fuel}% fuel recovered` : planet.benefit;
+  addLog(world, `${planet.name}: +${planet.units} ${resource.short}. ${benefit}. ${decision}`, 'collect');
   world.events.push({ type: 'collect', planet: planet.id });
   if (cargoTotal(world) === HOLD_CAPACITY && !world.holdWarning) {
     world.holdWarning = true;
@@ -105,7 +108,7 @@ export function dockHome(world) {
   world.leftDock = false;
   world.lowFuelWarning = false;
   world.holdWarning = false;
-  addLog(world, units ? `Anchorage: ${units} units banked · +${earned} credits. Tanks restored.` : 'Anchorage: tanks restored. The sector is still waiting.', 'dock');
+  addLog(world, units ? `Anchorage: ${units} units banked · +${earned.toLocaleString('en-US')} CR. Tanks restored; chart another course.` : 'Anchorage: tanks restored. The sector is still waiting.', 'dock');
   world.events.push({ type: 'dock', credits: earned });
   if (world.planets.every((planet) => planet.collected)) finishMission(world, 'complete');
   return true;

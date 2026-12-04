@@ -38,6 +38,14 @@ MAKEFUN_OUTPUT_DIR=out node main.ts
 
 `main.ts` copies `game/` and `screenshots/` to the output directory and writes `dossier.json` using the unchanged kit library. Its default destination is `/output`.
 
-Production screenshots are deliberately left for the real-render capture step. Capture the three entries in `shots.json` at 1280 × 800 as JPEGs into `screenshots/`, each at most 256 KiB. The deterministic `?shot=start|play|end&seed=1` modes stage the actual game, then hold a reproducible frame. The hand-in library requires images, so a clean output directory cannot produce a dossier until those renders exist. Do not substitute the starter's screenshots.
+Production screenshots are deliberately left for the real-render capture step. Capture the three entries in `shots.json` at 1280 × 800 as JPEGs into `screenshots/`, each at most 256 KiB. The deterministic `?shot=start|play|end&seed=1` modes fly one shared mission, then hold an earned in-flight frame, a sixth-world Tideglass scan, or the final station settlement. The two flight lenses present the same simulated ship and survey telemetry at different magnifications; normal play retains the navigation chart. Cargo is 28 units across seven worlds; credits bank only at Anchorage. Planet refuels and the recovered +25-second beacon remain part of the unmodified rules. The hand-in library requires images, so a clean output directory cannot produce a dossier until those renders exist. Do not substitute the starter's screenshots.
+
+The staged run recovers the time beacon before the cover, so the photographed clocks only count down. The earned frames show:
+
+| Frame | Fuel | Cargo | Banked credits | Remaining | Worlds logged |
+| --- | --- | --- | --- | --- | --- |
+| Flight | 65% | 08/28 | 0 CR | 04:30 | 02/07 |
+| Tideglass scan | 50% | 20/28 | 0 CR | 03:55 | 05/07 |
+| Settlement | Restored | 28 U delivered, hold empty | +3,120 CR | 03:26 | 07/07 |
 
 MIT licensed. Built for the make.fun space exploration bounty, December 2026.
