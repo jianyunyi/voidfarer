@@ -56,6 +56,7 @@ export function cargoValue(world) {
 
 function recordDiscovery(world, planet) {
   planet.scanned = true;
+  planet.discoveredAt = world.time;
   planet.scan = 1;
   world.banner = {
     title: `DISCOVERED: ${planet.name}`, text: planet.discovery,

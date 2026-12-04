@@ -165,6 +165,13 @@ function drawPlanet(ctx, p, index, world, hover) {
     const a=(world.time??0)*2.3;line(ctx,x,y,x+Math.cos(a)*(r+25),y+Math.sin(a)*(r+25),'#f4c37c65');
     text(ctx,`${Math.round(p.scan*100)}%`,x,y-r-25,11,C.amber,'center');
   }
+  const pingAge = p.discoveredAt == null ? 10 : world.time - p.discoveredAt;
+  if (p.scanned && pingAge >= 0 && pingAge < 2.4) {
+    ctx.save(); ctx.globalAlpha = 1 - pingAge / 2.4;
+    circle(ctx, x, y, r + 18 + pingAge * 22, p.color, 1.2);
+    circle(ctx, x, y, r + 12 + pingAge * 14, p.color, .5);
+    ctx.restore();
+  }
   const ty=y+r+27;
   text(ctx,String(index+1).padStart(2,'0'),x-r-4,ty,9,p.collected?C.green:'#60738e','right');
   text(ctx,p.name,x-r+4,ty,13,p.scanned?C.ink:'#b8c4d5');
@@ -209,6 +216,7 @@ function drawShip(ctx, world) {
   ctx.shadowBlur=0;ctx.strokeStyle='#ffe3a7';ctx.lineWidth=.7;ctx.stroke();
   ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-4,-3);ctx.lineTo(-2,0);ctx.lineTo(-4,3);ctx.closePath();ctx.fillStyle='#1b3142';ctx.fill();
   ctx.restore();
+  if (world.activePlanet && world.mode === 'play') return;
   line(ctx,x+19,y+13,x+35,y+24,'#bd9b6566');line(ctx,x+35,y+24,x+68,y+24,'#bd9b6566');
   text(ctx,'KESTREL',x+39,y+20,9,C.amber);text(ctx,s.thrusting?'BURN':speed>15?'DRIFT':'SURVEY SHIP',x+39,y+35,8,'#8f9db0');
 }

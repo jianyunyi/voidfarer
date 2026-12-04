@@ -19,7 +19,10 @@ test('flight shot is repeatable and shows an earned haul during an active scan',
   assert.equal(world.mode, 'play');
   assert.ok(world.cargo.helium3 > 0);
   assert.ok(world.scanActive);
-  assert.ok(world.activePlanet.scan > 0.4 && world.activePlanet.scan < 1);
+  assert.ok(world.ship.thrusting);
+  assert.ok(Math.hypot(world.ship.vx, world.ship.vy) > 15);
+  assert.ok(world.ship.trail.length > 0);
+  assert.ok(world.activePlanet.scan > 0.3 && world.activePlanet.scan < 0.5);
   assert.ok(world.log.some(entry => entry.type === 'discovery'));
 });
 

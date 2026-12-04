@@ -17,7 +17,7 @@ export function stageShot(scene) {
     stepWorld(world, autopilotInput(world, approach), FIXED_DT);
     if (destination < route.length && target.collected) destination++;
     world.events.length = 0;
-    if (scene === 'play' && destination === 1 && world.planets[1].scan > 0.48 && !world.planets[1].scanned) return world;
+    if (scene === 'play' && destination === 1 && world.planets[1].scan > 0.34 && !world.planets[1].scanned) return world;
   }
   return world;
 }
