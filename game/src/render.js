@@ -1,4 +1,6 @@
 import { WIDTH, HEIGHT, HOLD_CAPACITY, MISSION_SECONDS, RESOURCE_TYPES } from './config.js';
+import { drawRing, drawPlanetSurface } from './render/planets.js';
+import { drawAnchorageStructure, drawRouteArchive } from './render/anchorage.js';
 
 // The chart and every annotation share this transform; navigation uses its inverse.
 export const CHART = { x: 44, y: 137, w: 908, h: 510, scale: 0.36 };
@@ -101,72 +103,6 @@ function drawChart(ctx, world) {
   [[32,118],[968,118],[32,660],[968,660]].forEach(([x,y]) => { line(ctx,x-4,y,x+4,y,'#7f8ca6'); line(ctx,x,y-4,x,y+4,'#7f8ca6'); });
 }
 
-function drawRing(ctx, x, y, r, color, angle = -.42, broken = false) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(1, .32);
-  ctx.strokeStyle = color; ctx.lineWidth = 9;
-  ctx.beginPath(); ctx.arc(0, 0, r * 1.65, broken ? .2 : 0, broken ? 5.25 : TAU); ctx.stroke();
-  ctx.strokeStyle = `${color}88`; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.arc(0, 0, r * 1.85, broken ? .5 : 0, broken ? 4.8 : TAU); ctx.stroke();
-  ctx.restore();
-}
-function drawPlanetSurface(ctx, p, x, y, r, index) {
-  const color = p.color ?? ['#e88747','#4fbdc9','#9e84d0','#c9c9af','#72bd99','#657fa9','#b67e48'][index];
-  const second = p.secondary ?? ['#652638','#164263','#3d2e71','#454e67','#174d56','#17243e','#3f243a'][index];
-  const g = ctx.createRadialGradient(x - r * .42, y - r * .46, 0, x + r * .2, y + r * .2, r * 1.4);
-  g.addColorStop(0, color); g.addColorStop(.45, second); g.addColorStop(1, '#080c19');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - .5, 0, TAU); ctx.clip();
-  if (index === 0) {
-    // Dark basalt plates split by warm, branching fissures; details scale with the lens.
-    for (let i=0;i<42;i++) {
-      const xx=x-r+hash(i+67)*r*2, yy=y-r+hash(i+84)*r*2;
-      ctx.fillStyle=`rgba(21,15,28,${.2+hash(i+9)*.46})`;
-      ctx.beginPath();ctx.ellipse(xx,yy,r*(.025+hash(i+27)*.16),r*(.015+hash(i+28)*.09),hash(i)*TAU,0,TAU);ctx.fill();
-    }
-    for (let i=0;i<22;i++) {
-      const ax=x-r+hash(i+8)*r*2, ay=y-r+hash(i+38)*r*2;
-      ctx.beginPath();ctx.moveTo(ax,ay);
-      let px=ax, py=ay;
-      for(let j=0;j<6;j++){px+=r*(hash(i*19+j+50)-.35)*.32;py+=r*(.05+hash(i*11+j+70)*.16);ctx.lineTo(px,py);}
-      ctx.strokeStyle='#f75d3455';ctx.lineWidth=r*.055;ctx.stroke();
-      ctx.strokeStyle=i%3===0?'#ffe0a0':'#ff8549';ctx.lineWidth=Math.max(.7,r*.011);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-r*.19,py-r*.08);ctx.lineTo(px-r*.32,py+r*.13);ctx.strokeStyle='#ff945b';ctx.lineWidth=Math.max(.5,r*.007);ctx.stroke();
-    }
-  } else if (index === 1) {
-    // Reflective tide strata and faceted crystalline rafts, rather than a flat cyan disk.
-    ctx.save();ctx.translate(x,y);ctx.rotate(-.43);
-    for(let i=0;i<23;i++) {
-      const yy=-r+i*r*.095;
-      ctx.beginPath();ctx.moveTo(-r,yy);ctx.bezierCurveTo(-r*.35,yy-r*.18,r*.2,yy+r*.2,r,yy-r*.06);
-      ctx.strokeStyle=i%3===0?'#b7fff178':i%2?'#0d536f99':'#43d2d65e';ctx.lineWidth=r*(i%3===0?.009:.027);ctx.stroke();
-      if(i%3===0){ctx.beginPath();ctx.moveTo(-r*.8,yy+r*.019);ctx.bezierCurveTo(-r*.1,yy-r*.13,r*.25,yy+r*.17,r*.8,yy-r*.02);ctx.strokeStyle='#e1fff75e';ctx.lineWidth=r*.004;ctx.stroke();}
-    }
-    ctx.restore();
-    for(let i=0;i<13;i++) {
-      const xx=x-r*.85+hash(i+90)*r*1.7, yy=y-r*.85+hash(i+122)*r*1.7,rr=r*(.025+hash(i+39)*.09);
-      ctx.beginPath();ctx.moveTo(xx-rr,yy);ctx.lineTo(xx-rr*.2,yy-rr*.7);ctx.lineTo(xx+rr*1.5,yy-rr*.35);ctx.lineTo(xx+rr*.6,yy+rr*.45);ctx.closePath();
-      ctx.fillStyle=i%2?'#a9f9ec55':'#72e5ee77';ctx.fill();ctx.strokeStyle='#d5fff18c';ctx.lineWidth=Math.max(.5,r*.003);ctx.stroke();
-      line(ctx,xx-rr*.2,yy-rr*.7,xx+rr*.6,yy+rr*.45,'#d5fff175',Math.max(.5,r*.003));
-    }
-  } else if (index === 2) {
-    for(let i=0;i<5;i++) {ctx.beginPath();ctx.ellipse(x-r*.15,y+r*.04,r*(.25+i*.17),r*(.19+i*.16),-.4,0,TAU);ctx.strokeStyle=i%2?'#e9c7f34a':'#271b5666';ctx.lineWidth=3;ctx.stroke();}
-    ctx.beginPath();ctx.arc(x+r*.2,y+r*.13,r*.38,0,TAU);ctx.fillStyle='#15112b';ctx.fill();
-  } else if (index === 3) {
-    for(let i=0;i<15;i++) {const xx=x-r+hash(i+310)*r*2, yy=y-r+hash(i+331)*r*2,rr=2+hash(i+801)*r*.21;ctx.beginPath();ctx.arc(xx,yy,rr,0,TAU);ctx.fillStyle='#53617577';ctx.fill();circle(ctx,xx-1,yy-1,rr,'#e8e4c539',.8);}
-    line(ctx,x-r,y+r*.2,x+r,y-r*.6,'#d7d9b444',2);
-  } else if (index === 4) {
-    for(let i=0;i<9;i++) {ctx.beginPath();ctx.ellipse(x-r*.12,y-r+i*r*.27,r*1.14,r*.16,-.25,0,TAU);ctx.fillStyle=i%2?'#afd4a239':'#06363777';ctx.fill();}
-    ctx.beginPath();ctx.ellipse(x+r*.1,y+r*.12,r*.3,r*.2,-.3,0,TAU);ctx.fillStyle='#092d2d';ctx.fill();circle(ctx,x+r*.1,y+r*.12,r*.3,'#a5ce8544',1.5);
-  } else if (index === 5) {
-    for(let i=0;i<12;i++) {const ax=x-r+hash(i+45)*r*2,ay=y-r+hash(i+181)*r*2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+8,ay+9);ctx.lineTo(ax+3,ay+15);ctx.strokeStyle='#c9e6ed55';ctx.lineWidth=.8;ctx.stroke();}
-    ctx.beginPath();ctx.ellipse(x-r*.15,y-r*.65,r*.8,r*.25,-.2,0,TAU);ctx.fillStyle='#d2e8ee5a';ctx.fill();
-  } else {
-    for(let i=0;i<7;i++) {ctx.beginPath();ctx.moveTo(x-r,y-r+i*r*.4);ctx.lineTo(x+r,y-r*.4+i*r*.25);ctx.strokeStyle=i%2?'#e4b07266':'#321b3466';ctx.lineWidth=3;ctx.stroke();}
-  }
-  const shade = ctx.createLinearGradient(x-r,y-r,x+r,y+r*.3);shade.addColorStop(0,'#00000000');shade.addColorStop(.5,'#00000005');shade.addColorStop(1,'#020510b0');ctx.fillStyle=shade;ctx.fillRect(x-r,y-r,r*2,r*2);
-  ctx.restore();circle(ctx,x,y,r,`${color}99`,.8);
-  ctx.beginPath();ctx.arc(x,y,r-1,Math.PI*1.02,Math.PI*1.65);ctx.strokeStyle=`${color}dd`;ctx.lineWidth=1.4;ctx.stroke();
-}
 
 function drawPlanet(ctx, p, index, world, hover) {
   const {x,y} = worldToScreen(p.x,p.y), r = Math.max(23,(p.radius ?? 85)*CHART.scale);
@@ -338,6 +274,7 @@ function drawDebrief(ctx,world) {
   line(ctx,273,510,1007,510,'#5FE3C43f');
   text(ctx,won?'HAUL BANKED ✓   /   TANKS RESTORED':'TELEMETRY PRESERVED',640,542,16,C.cyan,'center');
   text(ctx,won?'Seven survey records delivered. Choose a new route next launch.':`${summary.unbanked??0} units remain unbanked. Your discoveries stay in the archive.`,640,574,13,'#afc6e0','center');
+  drawRouteArchive(ctx,world);
   tracked(ctx,'[ ENTER / R ]  CHART ANOTHER COURSE',413,645,12,C.amber,1.1);
 }
 
@@ -350,6 +287,7 @@ function drawSurveySpace(ctx,world,scan=false) {
   for(const [x,y,r] of clouds){
     const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#1B2A4Aaa');g.addColorStop(.54,'#1B2A4A60');g.addColorStop(1,'#1B2A4A00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
   }
+  if(!scan) drawNebulaBand(ctx);
   for(const s of STARS){ctx.globalAlpha=s.a*(s.r>1?1:.7);ctx.fillStyle=s.layer>.8?'#8daccb':'#E8EEFF';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,TAU);ctx.fill();}
   ctx.globalAlpha=1;
   const sx=scan?468:326,sy=scan?428:548;
@@ -357,6 +295,36 @@ function drawSurveySpace(ctx,world,scan=false) {
     const x=sx+dx,y=sy+dy,g=ctx.createRadialGradient(x,y,0,x,y,15);g.addColorStop(0,'#E8EEFF66');g.addColorStop(1,'#E8EEFF00');ctx.fillStyle=g;ctx.fillRect(x-15,y-15,30,30);
     line(ctx,x-7,y,x+7,y,'#E8EEFF80',.7);line(ctx,x,y-7,x,y+7,'#E8EEFF80',.7);ctx.fillStyle='#E8EEFF';ctx.beginPath();ctx.arc(x,y,r*.6,0,TAU);ctx.fill();
   }
+}
+
+function drawNebulaBand(ctx) {
+  // Uneven, overlapping cloud banks give the middle distance a quiet blue depth.
+  ctx.save();ctx.translate(475,398);ctx.rotate(-.18);ctx.scale(1,.55);
+  for(const [x,y,r] of [[-390,34,210],[-237,-36,263],[-75,28,229],[112,-28,258],[318,34,202],[502,-18,166]]) {
+    const cloud=ctx.createRadialGradient(x,y,8,x,y,r);
+    cloud.addColorStop(0,'#1B2A4A66');cloud.addColorStop(.48,'#1B2A4A4d');cloud.addColorStop(1,'#1B2A4A00');
+    ctx.fillStyle=cloud;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  // Small dark pockets break up the band instead of reading as a flat wash.
+  for(const [x,y,r] of [[-297,80,126],[-31,-109,114],[213,121,141]]) {
+    const dust=ctx.createRadialGradient(x,y,0,x,y,r);dust.addColorStop(0,'#05070F70');dust.addColorStop(1,'#05070F00');
+    ctx.fillStyle=dust;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  ctx.restore();
+}
+
+function drawDistantAsteroids(ctx,scan=false) {
+  // Unlabelled debris adds scale without implying another survey world.
+  ctx.save();
+  const rocks=scan?[[4,568,44],[38,609,19],[17,649,11],[67,662,6]]:[[106,362,13],[139,342,8],[160,374,6],[183,356,4],[205,385,3]];
+  for(const [x,y,r] of rocks) {
+    const stone=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+    stone.addColorStop(0,scan?'#33445c':'#3a4b67');stone.addColorStop(.36,'#1b293e');stone.addColorStop(1,'#080d19');
+    ctx.beginPath();
+    for(let i=0;i<8;i++){const a=i/8*TAU,rr=r*(.72+hash(i+x)*.28),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
+    ctx.closePath();ctx.fillStyle=stone;ctx.fill();ctx.strokeStyle='#65819d45';ctx.lineWidth=.7;ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawSurveyHud(ctx,world,ui) {
@@ -376,7 +344,8 @@ function drawSurveyShip(ctx,world,x,y,scan=false,cameraYaw=0) {
   ctx.save();ctx.translate(x,y);
   ctx.save();ctx.rotate(Math.atan2(s.vy,s.vx)-cameraYaw);
   if(speed>8&&s.trail.length){
-    for(const off of[-15,15]){const g=ctx.createLinearGradient(-166,0,-28,0);g.addColorStop(0,'#4FD6FF00');g.addColorStop(1,'#4FD6FF65');ctx.strokeStyle=g;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-166,off+12);ctx.bezierCurveTo(-105,off+11,-69,off+5,-28,off);ctx.stroke();}
+    const tail=scan?246:166;
+    for(const off of[-15,15]){const g=ctx.createLinearGradient(-tail,0,-28,0);g.addColorStop(0,'#4FD6FF00');g.addColorStop(.35,scan?'#4FD6FF38':'#4FD6FF18');g.addColorStop(1,scan?'#8ce8ffcc':'#4FD6FF65');ctx.strokeStyle=g;ctx.lineWidth=scan?2:1.3;ctx.beginPath();ctx.moveTo(-tail,off+(scan?28:12));ctx.bezierCurveTo(-tail*.66,off+19,-79,off+5,-28,off);ctx.stroke();}
   }
   ctx.restore();ctx.rotate(angle);
   if(s.thrusting||s.braking){
@@ -413,6 +382,7 @@ function drawSurveyLog(ctx,world) {
 
 function drawCoverFlight(ctx,world,ui) {
   drawSurveySpace(ctx,world);
+  drawDistantAsteroids(ctx);
   // Perspective survey contacts retain each real world's identity and surface.
   const bodies=[{i:2,x:539,y:239,r:21},{i:5,x:758,y:193,r:17},{i:1,x:1134,y:226,r:51},{i:0,x:939,y:424,r:103}];
   for(const {i,x,y,r} of bodies){const p=world.planets[i],g=ctx.createRadialGradient(x,y,r*.8,x,y,r*1.8);g.addColorStop(0,`${p.color}20`);g.addColorStop(1,`${p.color}00`);ctx.fillStyle=g;ctx.fillRect(x-r*2,y-r*2,r*4,r*4);if(i===2)drawRing(ctx,x,y,r,'#a98bc655',-.55);drawPlanetSurface(ctx,p,x,y,r,i);}
@@ -429,12 +399,17 @@ function drawCoverFlight(ctx,world,ui) {
 
 function drawCloseSurvey(ctx,world,ui) {
   drawSurveySpace(ctx,world,true);
+  drawDistantAsteroids(ctx,true);
   const p=world.activePlanet??world.planets[1],index=world.planets.indexOf(p),px=1065,py=436,pr=248;
   const aura=ctx.createRadialGradient(px,py,pr*.8,px,py,pr*1.24);aura.addColorStop(0,'#3FD0E028');aura.addColorStop(1,'#3FD0E000');ctx.fillStyle=aura;ctx.fillRect(px-pr*1.3,py-pr*1.3,pr*2.6,pr*2.6);
   drawPlanetSurface(ctx,p,px,py,pr,index);
   const sx=468,sy=428,hit={x:px-pr+21,y:427},reach=hit.x-sx;
   if(world.scanActive){
-    for(const r of[reach*.55,reach]){circle(ctx,sx,sy,r,'#5FE3C47b',1);ctx.beginPath();ctx.arc(sx,sy,r,-.5,.48);ctx.strokeStyle=C.cyan;ctx.lineWidth=2;ctx.stroke();
+    const sweep=.1*Math.sin(world.time*.7);
+    for(const r of[reach*.55,reach]){circle(ctx,sx,sy,r,'#5FE3C47b',1);
+      // A broad echo sector and longer leading arc keep both ship-centred rings active.
+      ctx.beginPath();ctx.arc(sx,sy,r,sweep-.98,sweep+.48);ctx.arc(sx,sy,r-20,sweep+.48,sweep-.98,true);ctx.closePath();ctx.fillStyle='#5FE3C40c';ctx.fill();
+      ctx.beginPath();ctx.arc(sx,sy,r,sweep-1.12,sweep+1.02);ctx.strokeStyle=C.cyan;ctx.lineWidth=2;ctx.stroke();
       for(let i=0;i<48;i++){const a=i/48*TAU,inner=r-(i%4===0?10:4);line(ctx,sx+Math.cos(a)*inner,sy+Math.sin(a)*inner,sx+Math.cos(a)*(r+2),sy+Math.sin(a)*(r+2),i%4===0?'#5FE3C499':'#5FE3C44d',.8);}
     }
     // Twenty discrete returns; no solid beam or fullscreen flash.
@@ -453,9 +428,7 @@ function drawCloseSurvey(ctx,world,ui) {
 
 function drawAnchorage(ctx,world,ui) {
   drawSurveySpace(ctx,world,true);
-  ctx.save();ctx.translate(640,435);ctx.rotate(-.25);
-  circle(ctx,0,0,270,'#31496055',28);circle(ctx,0,0,303,'#5FE3C41e',2);
-  for(let i=0;i<8;i++){ctx.save();ctx.rotate(i*TAU/8);ctx.fillStyle='#0d1c2b';ctx.fillRect(227,-35,144,70);ctx.strokeStyle='#37516877';ctx.strokeRect(227,-35,144,70);for(let j=0;j<5;j++)line(ctx,248+j*18,-28,248+j*18,28,'#46647e55');ctx.restore();}ctx.restore();
+  drawAnchorageStructure(ctx,world);
   const complete=world.summary?.reason==='complete';
   tracked(ctx,'VOIDFARER',42,63,30,C.ink,3);text(ctx,complete?'KESTREL ANCHORAGE / RETURN CONFIRMED':'SURVEY ARCHIVE / BEACON RECEIVED',1237,61,11,C.muted,'right');line(ctx,32,98,1248,98,'#5FE3C455');
   drawDebrief(ctx,world);
