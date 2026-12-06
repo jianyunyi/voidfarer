@@ -104,45 +104,34 @@ export function drawRouteArchive(ctx, world) {
   const visited = world.planets.filter(planet => planet.scanned)
     .sort((a, b) => (a.discoveredAt ?? 0) - (b.discoveredAt ?? 0));
   if (!visited.length) return;
-  const sites = [world.station, ...visited];
-  const minX = Math.min(...sites.map(site => site.x));
-  const maxX = Math.max(...sites.map(site => site.x));
-  const minY = Math.min(...sites.map(site => site.y));
-  const maxY = Math.max(...sites.map(site => site.y));
-  const point = site => ({
-    x: 455 + (site.x - minX) / Math.max(1, maxX - minX) * 523,
-    y: 591 + (site.y - minY) / Math.max(1, maxY - minY) * 30,
-  });
+  // One dot per earned world. Anchorage is a label, never an eighth node;
+  // the archived course stops at the final survey, with no future-world preview.
+  const course = visited.map((planet, index) => ({
+    x: 286 + index / Math.max(1, world.planets.length - 1) * 708,
+    y: index % 2 === 0 ? 607 : 623,
+  }));
   ctx.save();
+  ctx.globalAlpha *= .18;
+  ctx.strokeStyle = '#4FE0C4';
+  ctx.fillStyle = '#4FE0C4';
+  ctx.lineWidth = 1;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([1, 5]);
+  ctx.beginPath();
+  course.forEach((point, index) => {
+    if (index) ctx.lineTo(point.x, point.y);
+    else ctx.moveTo(point.x, point.y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (const point of course) {
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 4.5, 0, TAU);
+    ctx.fill();
+  }
   ctx.font = '10px monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#8190a6';
-  ctx.fillText('ARCHIVED ROUTE', 283, 609);
-  const course = [...sites];
-  if ((world.summary?.delivered ?? world.delivered ?? 0) > 0) course.push(world.station);
-  ctx.beginPath();
-  course.forEach((site, index) => {
-    const p = point(site);
-    if (index) ctx.lineTo(p.x, p.y);
-    else ctx.moveTo(p.x, p.y);
-  });
-  ctx.strokeStyle = '#5FE3C44f';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  for (const planet of visited) {
-    const p = point(planet);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 5.5, 0, TAU);
-    ctx.fillStyle = '#5FE3C417';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.6, 0, TAU);
-    ctx.fillStyle = MINT;
-    ctx.fill();
-  }
-  const home = point(world.station);
-  ctx.strokeStyle = '#819bad';
-  ctx.strokeRect(home.x - 3, home.y - 3, 6, 6);
+  ctx.fillText('KESTREL ANCHORAGE', 283, 591);
   ctx.restore();
 }

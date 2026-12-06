@@ -264,6 +264,7 @@ function drawDebrief(ctx,world) {
   const title=won?'MISSION COMPLETE':summary.reason==='stranded'?'KESTREL ADRIFT':'SURVEY WINDOW CLOSED';
   ctx.fillStyle='rgba(4,9,19,.62)';ctx.fillRect(0,102,1280,698);
   panel(ctx,232,166,816,516);
+  drawRouteArchive(ctx,world);
   tracked(ctx,'KESTREL ANCHORAGE  /  SETTLEMENT RECEIPT',272,201,11,C.amber,1.6);
   text(ctx,title,640,251,28,C.ink,'center');
   text(ctx,`+${Number(summary.credits??world.credits??0).toLocaleString('en-US')} CR`,640,345,76,C.cyan,'center');
@@ -274,14 +275,13 @@ function drawDebrief(ctx,world) {
   line(ctx,273,510,1007,510,'#5FE3C43f');
   text(ctx,won?'HAUL BANKED ✓   /   TANKS RESTORED':'TELEMETRY PRESERVED',640,542,16,C.cyan,'center');
   text(ctx,won?'Seven survey records delivered. Choose a new route next launch.':`${summary.unbanked??0} units remain unbanked. Your discoveries stay in the archive.`,640,574,13,'#afc6e0','center');
-  drawRouteArchive(ctx,world);
   tracked(ctx,'[ ENTER / R ]  CHART ANOTHER COURSE',413,645,12,C.amber,1.1);
 }
 
 // Survey lenses are presentation-only: the state, clocks and every receipt value
 // still come from the fixed-step flight computer. The playable chart keeps its
 // original transform and pointer inverse above.
-function drawSurveySpace(ctx,world,scan=false) {
+function drawSurveySpace(ctx,world,scan=false,motionAngle=null) {
   ctx.fillStyle='#05070F';ctx.fillRect(0,0,1280,800);
   const clouds=scan?[[238,384,330],[685,253,267],[1018,640,240]]:[[425,415,345],[758,279,295],[1095,498,214]];
   for(const [x,y,r] of clouds){
@@ -293,6 +293,12 @@ function drawSurveySpace(ctx,world,scan=false) {
   const sx=scan?468:326,sy=scan?428:548;
   for(const [dx,dy,r] of [[-174,-87,2.5],[-83,82,1.8],[52,-118,2.3],[151,31,2],[-213,23,1.8],[103,118,2.1],[222,-142,1.9]]){
     const x=sx+dx,y=sy+dy,g=ctx.createRadialGradient(x,y,0,x,y,15);g.addColorStop(0,'#E8EEFF66');g.addColorStop(1,'#E8EEFF00');ctx.fillStyle=g;ctx.fillRect(x-15,y-15,30,30);
+    if(motionAngle!==null&&dx<0){
+      // Only the three nearby foreground stars smear along the flight axis.
+      const tx=x-Math.cos(motionAngle)*18,ty=y-Math.sin(motionAngle)*18;
+      const streak=ctx.createLinearGradient(tx,ty,x,y);streak.addColorStop(0,'#a9d8ee00');streak.addColorStop(1,'#a9d8ee80');
+      line(ctx,tx,ty,x,y,streak,1.5);
+    }
     line(ctx,x-7,y,x+7,y,'#E8EEFF80',.7);line(ctx,x,y-7,x,y+7,'#E8EEFF80',.7);ctx.fillStyle='#E8EEFF';ctx.beginPath();ctx.arc(x,y,r*.6,0,TAU);ctx.fill();
   }
 }
@@ -327,6 +333,31 @@ function drawDistantAsteroids(ctx,scan=false) {
   ctx.restore();
 }
 
+function drawMidgroundSurveyDebris(ctx) {
+  // An unlabelled rock cluster is scenery, not an additional survey world.
+  ctx.save();
+  for(const [x,y,r] of [[504,326,52],[450,345,18],[574,297,13],[565,363,9]]){
+    const stone=ctx.createLinearGradient(x-r,y+r*.25,x+r,y-r*.25);
+    stone.addColorStop(0,'#0a111f');stone.addColorStop(.5,'#243348');stone.addColorStop(.83,'#566b7f');stone.addColorStop(1,'#a3bac7');
+    ctx.beginPath();
+    for(let i=0;i<10;i++){const a=i/10*TAU,rr=r*(.79+hash(i+x)*.21),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
+    ctx.closePath();ctx.fillStyle=stone;ctx.fill();
+    ctx.save();ctx.clip();
+    for(let i=0;i<8;i++){
+      const xx=x+(hash(i+x+30)-.5)*r*1.5,yy=y+(hash(i+x+80)-.5)*r*1.5,rr=r*(.07+hash(i+x+90)*.14);
+      ctx.beginPath();ctx.ellipse(xx,yy,rr,rr*.7,-.4,0,TAU);ctx.fillStyle='#0a13234f';ctx.fill();
+      ctx.beginPath();ctx.ellipse(xx,yy,rr,rr*.7,-.4,-1.1,.9);ctx.strokeStyle='#b0c9d047';ctx.lineWidth=.8;ctx.stroke();
+    }
+    line(ctx,x-r*.3,y-r,x+r*.45,y+r*.7,'#91a7b42b',1);
+    ctx.restore();
+  }
+  ctx.setLineDash([2,7]);circle(ctx,510,326,79,'#5FE3C43b',1);ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(510,326,79,-.4,.15);ctx.strokeStyle='#5FE3C46b';ctx.lineWidth=1.4;ctx.stroke();
+  const beacon=ctx.createRadialGradient(555,315,0,555,315,13);beacon.addColorStop(0,'#5FE3C459');beacon.addColorStop(1,'#5FE3C400');ctx.fillStyle=beacon;ctx.fillRect(542,302,26,26);
+  ctx.fillStyle=C.cyan;ctx.beginPath();ctx.arc(555,315,1.6,0,TAU);ctx.fill();
+  ctx.restore();
+}
+
 function drawSurveyHud(ctx,world,ui) {
   ctx.fillStyle='rgba(10,14,26,.91)';ctx.fillRect(0,0,1280,99);line(ctx,32,98,1248,98,'#5FE3C455');
   const fuel=Math.max(0,world.ship.fuel),count=cargoCount(world),discovered=world.planets.filter(p=>p.scanned).length,numSize=ui.shot==='play'?24:31;
@@ -342,10 +373,20 @@ function drawSurveyHud(ctx,world,ui) {
 function drawSurveyShip(ctx,world,x,y,scan=false,cameraYaw=0) {
   const s=world.ship,speed=Math.hypot(s.vx,s.vy),angle=s.angle-cameraYaw;
   ctx.save();ctx.translate(x,y);
-  ctx.save();ctx.rotate(Math.atan2(s.vy,s.vx)-cameraYaw);
+  // The cover's two wake lines continue the axis (240,640) → (500,300).
+  const travelAngle=scan?Math.atan2(s.vy,s.vx)-cameraYaw:Math.atan2(300-640,500-240);
+  ctx.save();ctx.rotate(travelAngle);
   if(speed>8&&s.trail.length){
-    const tail=scan?246:166;
-    for(const off of[-15,15]){const g=ctx.createLinearGradient(-tail,0,-28,0);g.addColorStop(0,'#4FD6FF00');g.addColorStop(.35,scan?'#4FD6FF38':'#4FD6FF18');g.addColorStop(1,scan?'#8ce8ffcc':'#4FD6FF65');ctx.strokeStyle=g;ctx.lineWidth=scan?2:1.3;ctx.beginPath();ctx.moveTo(-tail,off+(scan?28:12));ctx.bezierCurveTo(-tail*.66,off+19,-79,off+5,-28,off);ctx.stroke();}
+    const tail=scan?246:126;
+    for(const off of[-15,15]){const g=ctx.createLinearGradient(-tail,0,-28,0);g.addColorStop(0,'#4FD6FF00');g.addColorStop(.35,scan?'#4FD6FF38':'#4FD6FF18');g.addColorStop(1,scan?'#8ce8ffcc':'#4FD6FF65');ctx.strokeStyle=g;ctx.lineWidth=scan?3.5:1.3;ctx.beginPath();ctx.moveTo(-tail,off+(scan?28:-12));ctx.bezierCurveTo(-tail*.66,off+(scan?19:-8),-79,off+(scan?5:-2),-28,off);ctx.stroke();}
+    if(scan){
+      ctx.save();ctx.lineCap='round';
+      for(const [off,length] of [[-34,48],[-24,60],[24,44],[34,54]]){
+        const streak=ctx.createLinearGradient(-100-length,0,-100,0);streak.addColorStop(0,'#4FD6FF00');streak.addColorStop(1,'#8ce8ff50');
+        line(ctx,-100-length,off,-100,off,streak,1.2);
+      }
+      ctx.restore();
+    }
   }
   ctx.restore();ctx.rotate(angle);
   if(s.thrusting||s.braking){
@@ -383,6 +424,7 @@ function drawSurveyLog(ctx,world) {
 function drawCoverFlight(ctx,world,ui) {
   drawSurveySpace(ctx,world);
   drawDistantAsteroids(ctx);
+  drawMidgroundSurveyDebris(ctx);
   // Perspective survey contacts retain each real world's identity and surface.
   const bodies=[{i:2,x:539,y:239,r:21},{i:5,x:758,y:193,r:17},{i:1,x:1134,y:226,r:51},{i:0,x:939,y:424,r:103}];
   for(const {i,x,y,r} of bodies){const p=world.planets[i],g=ctx.createRadialGradient(x,y,r*.8,x,y,r*1.8);g.addColorStop(0,`${p.color}20`);g.addColorStop(1,`${p.color}00`);ctx.fillStyle=g;ctx.fillRect(x-r*2,y-r*2,r*4,r*4);if(i===2)drawRing(ctx,x,y,r,'#a98bc655',-.55);drawPlanetSurface(ctx,p,x,y,r,i);}
@@ -398,12 +440,13 @@ function drawCoverFlight(ctx,world,ui) {
 }
 
 function drawCloseSurvey(ctx,world,ui) {
-  drawSurveySpace(ctx,world,true);
-  drawDistantAsteroids(ctx,true);
   const p=world.activePlanet??world.planets[1],index=world.planets.indexOf(p),px=1065,py=436,pr=248;
+  const sx=468,sy=428,hit={x:px-pr+21,y:427},reach=hit.x-sx;
+  const cameraYaw=Math.atan2(p.y-world.ship.y,p.x-world.ship.x)-Math.atan2(py-sy,px-sx);
+  drawSurveySpace(ctx,world,true,Math.atan2(world.ship.vy,world.ship.vx)-cameraYaw);
+  drawDistantAsteroids(ctx,true);
   const aura=ctx.createRadialGradient(px,py,pr*.8,px,py,pr*1.24);aura.addColorStop(0,'#3FD0E028');aura.addColorStop(1,'#3FD0E000');ctx.fillStyle=aura;ctx.fillRect(px-pr*1.3,py-pr*1.3,pr*2.6,pr*2.6);
   drawPlanetSurface(ctx,p,px,py,pr,index);
-  const sx=468,sy=428,hit={x:px-pr+21,y:427},reach=hit.x-sx;
   if(world.scanActive){
     const sweep=.1*Math.sin(world.time*.7);
     for(const r of[reach*.55,reach]){circle(ctx,sx,sy,r,'#5FE3C47b',1);
@@ -416,7 +459,6 @@ function drawCloseSurvey(ctx,world,ui) {
     for(let i=0;i<20;i++){const u=(i+.25)/20,xx=sx+40+(hit.x-sx-40)*u,yy=sy+(hit.y-sy)*u+Math.sin(i*2.3+world.time)*8*(.3+u);ctx.globalAlpha=.3+u*.65;ctx.fillStyle=C.cyan;ctx.beginPath();ctx.arc(xx,yy,1.25+hash(i+11)*1.2,0,TAU);ctx.fill();}ctx.globalAlpha=1;
     const glow=ctx.createRadialGradient(hit.x,hit.y,0,hit.x,hit.y,29);glow.addColorStop(0,'#d8fff3b0');glow.addColorStop(.18,'#5FE3C480');glow.addColorStop(1,'#5FE3C400');ctx.fillStyle=glow;ctx.fillRect(hit.x-29,hit.y-29,58,58);circle(ctx,hit.x,hit.y,9,'#b5ffedaa',1);
   }
-  const cameraYaw=Math.atan2(p.y-world.ship.y,p.x-world.ship.x)-Math.atan2(py-sy,px-sx);
   drawSurveyShip(ctx,world,sx,sy,true,cameraYaw);
   text(ctx,'VOIDFARER / SURFACE SURVEY',42,145,15,C.ink);text(ctx,'INERTIAL BRAKING · ACTIVE RADAR',42,170,10,C.muted);
   panel(ctx,216,196,848,96);line(ctx,217,196,1063,196,C.cyan,2);
