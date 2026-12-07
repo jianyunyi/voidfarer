@@ -274,7 +274,7 @@ function drawDebrief(ctx,world) {
   stats.forEach(([label,value],i)=>{const xx=283+i*251;text(ctx,label,xx,447,11,C.muted);text(ctx,value,xx,482,29,C.cyan);});
   line(ctx,273,510,1007,510,'#5FE3C43f');
   text(ctx,won?'HAUL BANKED ✓   /   TANKS RESTORED':'TELEMETRY PRESERVED',640,542,16,C.cyan,'center');
-  text(ctx,won?'Seven survey records delivered. Choose a new route next launch.':`${summary.unbanked??0} units remain unbanked. Your discoveries stay in the archive.`,640,574,13,'#afc6e0','center');
+  text(ctx,won?'Seven survey records delivered. Choose a new route next launch.':`${summary.unbanked??0} units remain unbanked. Your discoveries stay in the archive.`,640,574,13,won?'#D8E4F0':'#afc6e0','center');
   tracked(ctx,'[ ENTER / R ]  CHART ANOTHER COURSE',413,645,12,C.amber,1.1);
 }
 
@@ -317,18 +317,35 @@ function drawNebulaBand(ctx) {
     ctx.fillStyle=dust;ctx.fillRect(x-r,y-r,r*2,r*2);
   }
   ctx.restore();
+  // A quiet upper cloud and three cross flares connect the distant contacts.
+  ctx.save();ctx.translate(800,200);ctx.scale(1,.4);
+  const upperCloud=ctx.createRadialGradient(0,0,0,0,0,150);
+  upperCloud.addColorStop(0,'#1B2A4A47');upperCloud.addColorStop(.55,'#1B2A4A40');upperCloud.addColorStop(1,'#1B2A4A00');
+  ctx.fillStyle=upperCloud;ctx.fillRect(-150,-150,300,300);ctx.restore();
+  for(const [x,y,span] of [[652,167,8],[860,224,9],[969,159,7]]){
+    const glow=ctx.createRadialGradient(x,y,0,x,y,15);glow.addColorStop(0,'#E8EEFF66');glow.addColorStop(1,'#E8EEFF00');ctx.fillStyle=glow;ctx.fillRect(x-15,y-15,30,30);
+    line(ctx,x-span,y,x+span,y,'#E8EEFFb0',.8);line(ctx,x,y-span,x,y+span,'#E8EEFFb0',.8);
+    ctx.fillStyle='#E8EEFF';ctx.beginPath();ctx.arc(x,y,1.3,0,TAU);ctx.fill();
+  }
 }
 
 function drawDistantAsteroids(ctx,scan=false) {
   // Unlabelled debris adds scale without implying another survey world.
   ctx.save();
-  const rocks=scan?[[4,568,44],[38,609,19],[17,649,11],[67,662,6]]:[[106,362,13],[139,342,8],[160,374,6],[183,356,4],[205,385,3]];
+  const rocks=scan?[[60,620,35],[103,646,10],[35,663,6]]:[[106,362,13],[139,342,8],[160,374,6],[183,356,4],[205,385,3]];
   for(const [x,y,r] of rocks) {
     const stone=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
     stone.addColorStop(0,scan?'#33445c':'#3a4b67');stone.addColorStop(.36,'#1b293e');stone.addColorStop(1,'#080d19');
     ctx.beginPath();
     for(let i=0;i<8;i++){const a=i/8*TAU,rr=r*(.72+hash(i+x)*.28),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
     ctx.closePath();ctx.fillStyle=stone;ctx.fill();ctx.strokeStyle='#65819d45';ctx.lineWidth=.7;ctx.stroke();
+  }
+  if(scan){
+    // Five ice motes plus the twenty scan returns keep the frame at 25 particles.
+    ctx.fillStyle='#c7f7ff80';
+    for(const [x,y,r] of [[219,383,2],[294,547,2.5],[352,358,2],[391,574,2.5],[250,461,2]]){
+      ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -339,8 +356,9 @@ function drawMidgroundSurveyDebris(ctx) {
   for(const [x,y,r] of [[504,326,52],[450,345,18],[574,297,13],[565,363,9]]){
     const stone=ctx.createLinearGradient(x-r,y+r*.25,x+r,y-r*.25);
     stone.addColorStop(0,'#0a111f');stone.addColorStop(.5,'#243348');stone.addColorStop(.83,'#566b7f');stone.addColorStop(1,'#a3bac7');
+    const outline=[];
     ctx.beginPath();
-    for(let i=0;i<10;i++){const a=i/10*TAU,rr=r*(.79+hash(i+x)*.21),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
+    for(let i=0;i<10;i++){const a=i/10*TAU,rr=r*(.79+hash(i+x)*.21),xx=x+Math.cos(a)*rr,yy=y+Math.sin(a)*rr;outline.push([xx,yy]);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}
     ctx.closePath();ctx.fillStyle=stone;ctx.fill();
     ctx.save();ctx.clip();
     for(let i=0;i<8;i++){
@@ -349,10 +367,15 @@ function drawMidgroundSurveyDebris(ctx) {
       ctx.beginPath();ctx.ellipse(xx,yy,rr,rr*.7,-.4,-1.1,.9);ctx.strokeStyle='#b0c9d047';ctx.lineWidth=.8;ctx.stroke();
     }
     line(ctx,x-r*.3,y-r,x+r*.45,y+r*.7,'#91a7b42b',1);
+    // Emberreach catches only the right-facing rock edges, with a soft inner falloff.
+    const rim=ctx.createLinearGradient(x-r*.2,y,x+r,y);
+    rim.addColorStop(0,'#E8703A00');rim.addColorStop(.55,'#E8703A00');rim.addColorStop(1,'#E8703Ae0');
+    ctx.beginPath();outline.forEach(([xx,yy],i)=>i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy));ctx.closePath();
+    ctx.strokeStyle=rim;ctx.lineWidth=7;ctx.shadowColor='#E8703A80';ctx.shadowBlur=4;ctx.stroke();
     ctx.restore();
   }
-  ctx.setLineDash([2,7]);circle(ctx,510,326,79,'#5FE3C43b',1);ctx.setLineDash([]);
-  ctx.beginPath();ctx.arc(510,326,79,-.4,.15);ctx.strokeStyle='#5FE3C46b';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.setLineDash([2,7]);circle(ctx,510,326,79,'#5FE3C480',1.4);ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(510,326,79,-.4,.15);ctx.strokeStyle='#5FE3C499';ctx.lineWidth=1.4;ctx.stroke();
   const beacon=ctx.createRadialGradient(555,315,0,555,315,13);beacon.addColorStop(0,'#5FE3C459');beacon.addColorStop(1,'#5FE3C400');ctx.fillStyle=beacon;ctx.fillRect(542,302,26,26);
   ctx.fillStyle=C.cyan;ctx.beginPath();ctx.arc(555,315,1.6,0,TAU);ctx.fill();
   ctx.restore();
@@ -381,14 +404,21 @@ function drawSurveyShip(ctx,world,x,y,scan=false,cameraYaw=0) {
     for(const off of[-15,15]){const g=ctx.createLinearGradient(-tail,0,-28,0);g.addColorStop(0,'#4FD6FF00');g.addColorStop(.35,scan?'#4FD6FF38':'#4FD6FF18');g.addColorStop(1,scan?'#8ce8ffcc':'#4FD6FF65');ctx.strokeStyle=g;ctx.lineWidth=scan?3.5:1.3;ctx.beginPath();ctx.moveTo(-tail,off+(scan?28:-12));ctx.bezierCurveTo(-tail*.66,off+(scan?19:-8),-79,off+(scan?5:-2),-28,off);ctx.stroke();}
     if(scan){
       ctx.save();ctx.lineCap='round';
-      for(const [off,length] of [[-34,48],[-24,60],[24,44],[34,54]]){
-        const streak=ctx.createLinearGradient(-100-length,0,-100,0);streak.addColorStop(0,'#4FD6FF00');streak.addColorStop(1,'#8ce8ff50');
+      for(const [off,length] of [[-34,60],[-24,70],[24,55],[34,65]]){
+        const streak=ctx.createLinearGradient(-100-length,0,-100,0);streak.addColorStop(0,'#4FD6FF00');streak.addColorStop(.3,'#8ce8ffb3');streak.addColorStop(1,'#8ce8ffb3');
         line(ctx,-100-length,off,-100,off,streak,1.2);
       }
       ctx.restore();
     }
   }
   ctx.restore();ctx.rotate(angle);
+  if(scan){
+    const engineHalo=ctx.createRadialGradient(-30,0,0,-30,0,30);
+    engineHalo.addColorStop(0,'#c7f7ff66');engineHalo.addColorStop(.35,'#c7f7ff40');engineHalo.addColorStop(1,'#c7f7ff00');
+    ctx.fillStyle=engineHalo;ctx.fillRect(-60,-30,60,60);
+    // Magnify the survey hull around its existing camera position and heading.
+    ctx.scale(1.2,1.2);
+  }
   if(s.thrusting||s.braking){
     const len=scan?38:108+Math.sin(world.time*43)*5;
     const flame=ctx.createLinearGradient(-22,0,-22-len,0);flame.addColorStop(0,'#d5fbff');flame.addColorStop(.19,'#4FD6FFe8');flame.addColorStop(.64,'#2999c777');flame.addColorStop(1,'#1C4E6600');ctx.fillStyle=flame;
@@ -427,11 +457,15 @@ function drawCoverFlight(ctx,world,ui) {
   drawMidgroundSurveyDebris(ctx);
   // Perspective survey contacts retain each real world's identity and surface.
   const bodies=[{i:2,x:539,y:239,r:21},{i:5,x:758,y:193,r:17},{i:1,x:1134,y:226,r:51},{i:0,x:939,y:424,r:103}];
-  for(const {i,x,y,r} of bodies){const p=world.planets[i],g=ctx.createRadialGradient(x,y,r*.8,x,y,r*1.8);g.addColorStop(0,`${p.color}20`);g.addColorStop(1,`${p.color}00`);ctx.fillStyle=g;ctx.fillRect(x-r*2,y-r*2,r*4,r*4);if(i===2)drawRing(ctx,x,y,r,'#a98bc655',-.55);drawPlanetSurface(ctx,p,x,y,r,i);}
+  for(const {i,x,y,r} of bodies){
+    const p=world.planets[i];
+    if(i===2){const glow=ctx.createRadialGradient(x,y,0,x,y,60);glow.addColorStop(0,`${p.color}4d`);glow.addColorStop(.4,`${p.color}35`);glow.addColorStop(1,`${p.color}00`);ctx.fillStyle=glow;ctx.fillRect(x-60,y-60,120,120);}
+    const g=ctx.createRadialGradient(x,y,r*.8,x,y,r*1.8);g.addColorStop(0,`${p.color}20`);g.addColorStop(1,`${p.color}00`);ctx.fillStyle=g;ctx.fillRect(x-r*2,y-r*2,r*4,r*4);if(i===2)drawRing(ctx,x,y,r,'#a98bc655',-.55);drawPlanetSurface(ctx,p,x,y,r,i);
+  }
   const p=world.planets[0],x=939,y=424,r=119;
   ctx.setLineDash([7,8]);circle(ctx,x,y,r,C.cyan,1.2);ctx.setLineDash([]);
-  ctx.fillStyle=C.cyan;ctx.beginPath();ctx.moveTo(x-r-27,y);ctx.lineTo(x-r-39,y-7);ctx.lineTo(x-r-39,y+7);ctx.closePath();ctx.fill();
-  text(ctx,p.name.toUpperCase(),x-100,y+153,19,C.ink);text(ctx,`${resource(p.resource).short} / CHARTED THERMAL VENTS`,x-100,y+176,10,C.cyan);
+  text(ctx,p.name.toUpperCase(),x-100,y+153,19,C.ink);
+  ctx.save();ctx.shadowColor='#5FE3C455';ctx.shadowBlur=3;text(ctx,`${resource(p.resource).short} / CHARTED THERMAL VENTS`,x-100,y+176,11,C.cyan);ctx.restore();
   text(ctx,'TIDEGLASS',1088,307,12,'#b9d9df');
   drawSurveyShip(ctx,world,326,548);
   tracked(ctx,'VOIDFARER',42,178,48,C.ink,4.5);tracked(ctx,'THE KESTREL SURVEY',46,205,11,C.amber,2.5);
@@ -465,7 +499,9 @@ function drawCloseSurvey(ctx,world,ui) {
   const feature=p.id==='tideglass'?'Crystalline Tide Pools':p.id==='hollow-choir'?'Resonant Caverns':p.id==='cinder-gate'?'Ancient Orbital Arch':p.discovery;
   text(ctx,`DISCOVERY: ${p.name} — ${feature}`,640,233,26,C.cyan,'center','Arial, sans-serif');
   text(ctx,`+${p.units} ${resource(p.resource).short} units · Scan Yield: High`,640,268,17,'#bcebdc','center');
-  text(ctx,`SCAN ${Math.round(p.scan*100)}%  /  RETURN ECHO CONFIRMED`,644,582,12,C.cyan,'center');drawSurveyLog(ctx,world);drawSurveyHud(ctx,world,ui);
+  ctx.save();ctx.fillStyle=C.cyan;ctx.font='bold 16px monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ctx.fillText(`SCAN ${Math.round(p.scan*100)}%  /  RETURN ECHO CONFIRMED`,500,665);ctx.restore();
+  drawSurveyLog(ctx,world);drawSurveyHud(ctx,world,ui);
 }
 
 function drawAnchorage(ctx,world,ui) {
@@ -474,7 +510,10 @@ function drawAnchorage(ctx,world,ui) {
   const complete=world.summary?.reason==='complete';
   tracked(ctx,'VOIDFARER',42,63,30,C.ink,3);text(ctx,complete?'KESTREL ANCHORAGE / RETURN CONFIRMED':'SURVEY ARCHIVE / BEACON RECEIVED',1237,61,11,C.muted,'right');line(ctx,32,98,1248,98,'#5FE3C455');
   drawDebrief(ctx,world);
-  text(ctx,complete?'HAUL BANKED ✓':`UNBANKED  ${world.summary?.unbanked??cargoCount(world)} U`,42,744,17,complete?C.cyan:C.muted);text(ctx,complete?'FUEL  RESTORED':`FUEL  ${Math.max(0,world.ship.fuel).toFixed(0)}%`,1238,744,17,C.cyan,'right');
+  if(!complete){
+    text(ctx,`UNBANKED  ${world.summary?.unbanked??cargoCount(world)} U`,42,744,17,C.muted);
+    text(ctx,`FUEL  ${Math.max(0,world.ship.fuel).toFixed(0)}%`,1238,744,17,C.cyan,'right');
+  }
 }
 
 export function render(ctx, world, ui = {}) {

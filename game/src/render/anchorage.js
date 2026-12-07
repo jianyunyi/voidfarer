@@ -1,6 +1,6 @@
 // Anchorage is scenery; the archived course is drawn from earned survey records.
 const TAU = Math.PI * 2;
-const MINT = '#5FE3C4';
+const ROUTE_TEAL = '#4FE0C4';
 
 function strokeLine(ctx, x1, y1, x2, y2, color, width = 1) {
   ctx.strokeStyle = color;
@@ -16,8 +16,8 @@ function dockingArray(ctx, side) {
   ctx.scale(side, 1);
   // Broad radiator wings and a recessed docking spine remain visible beside
   // the receipt. The settlement veil supplies their final atmospheric dimming.
-  ctx.fillStyle = '#172b3d';
-  ctx.strokeStyle = '#4a667c';
+  ctx.fillStyle = '#425e74';
+  ctx.strokeStyle = '#7595a9';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(478, -92);
@@ -29,12 +29,12 @@ function dockingArray(ctx, side) {
   ctx.stroke();
   for (let i = 0; i < 7; i++) {
     const y = -67 + i * 21;
-    strokeLine(ctx, 494, y, 567, y + 11, '#344f68', 2);
+    strokeLine(ctx, 494, y, 567, y + 11, '#688aa2', 2);
   }
-  strokeLine(ctx, 522, -78, 538, 76, '#4b6579', 2);
-  ctx.fillStyle = '#263d50';
+  strokeLine(ctx, 522, -78, 538, 76, '#87a2b6', 2);
+  ctx.fillStyle = '#49677e';
   ctx.fillRect(422, -23, 112, 46);
-  ctx.strokeStyle = '#607c8c';
+  ctx.strokeStyle = '#8ba9b9';
   ctx.strokeRect(422, -23, 112, 46);
   ctx.fillStyle = '#101c2b';
   ctx.fillRect(463, -16, 59, 32);
@@ -47,22 +47,24 @@ function dockingArray(ctx, side) {
 
 export function drawAnchorageStructure(ctx, world) {
   ctx.save();
+  // The settlement veil is drawn next at .62 opacity, leaving this structure
+  // and its rim at .38 effective opacity outside the receipt panel.
   ctx.translate(640, 419);
   ctx.rotate(-.19);
   const metal = ctx.createLinearGradient(-520, -280, 520, 280);
-  metal.addColorStop(0, '#4a6279');
-  metal.addColorStop(.43, '#23394d');
-  metal.addColorStop(.72, '#344b60');
-  metal.addColorStop(1, '#182a3b');
+  metal.addColorStop(0, '#8aa6ba');
+  metal.addColorStop(.43, '#4c6c83');
+  metal.addColorStop(.72, '#6c8ba1');
+  metal.addColorStop(1, '#3f5c72');
   ctx.beginPath();
   ctx.ellipse(0, 0, 500, 270, 0, 0, TAU);
   ctx.strokeStyle = metal;
   ctx.lineWidth = 38;
   ctx.stroke();
   for (const [rx, ry, color, width] of [
-    [522, 292, '#4b697d', 2],
+    [522, 292, ROUTE_TEAL, 2],
     [479, 249, '#152438', 6],
-    [500, 270, '#5FE3C43d', 1],
+    [500, 270, '#5FE3C480', 1],
   ]) {
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
@@ -86,16 +88,19 @@ export function drawAnchorageStructure(ctx, world) {
   }
   dockingArray(ctx, -1);
   dockingArray(ctx, 1);
-  // Small steady navigation lights, with no flash or particle system.
-  for (const a of [.2, 1.2, 2.4, 3.35, 4.3, 5.6]) {
+  // Four steady docking lights are placed on the exposed sides of the ring.
+  // They remain warm points after the veil, without flashing or particles.
+  for (const a of [.2, 1.55, 3.35, 4.75]) {
     const x = Math.cos(a) * 506, y = Math.sin(a) * 276;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, 12);
-    glow.addColorStop(0, '#5FE3C488');
-    glow.addColorStop(1, '#5FE3C400');
+    glow.addColorStop(0, '#F5B544cc');
+    glow.addColorStop(1, '#F5B54400');
     ctx.fillStyle = glow;
     ctx.fillRect(x - 12, y - 12, 24, 24);
-    ctx.fillStyle = world.docked ? MINT : '#819bad';
-    ctx.fillRect(x - 2, y - 1, 4, 2);
+    ctx.fillStyle = '#F5B544';
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, TAU);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -107,14 +112,15 @@ export function drawRouteArchive(ctx, world) {
   // One dot per earned world. Anchorage is a label, never an eighth node;
   // the archived course stops at the final survey, with no future-world preview.
   const course = visited.map((planet, index) => ({
-    x: 286 + index / Math.max(1, world.planets.length - 1) * 708,
-    y: index % 2 === 0 ? 607 : 623,
+    x: 246 + index / Math.max(1, world.planets.length - 1) * 788,
+    y: index % 2 === 0 ? 724 : 744,
   }));
   ctx.save();
-  ctx.globalAlpha *= .18;
-  ctx.strokeStyle = '#4FE0C4';
-  ctx.fillStyle = '#4FE0C4';
-  ctx.lineWidth = 1;
+  const inheritedAlpha = ctx.globalAlpha;
+  ctx.globalAlpha *= .5;
+  ctx.strokeStyle = ROUTE_TEAL;
+  ctx.fillStyle = ROUTE_TEAL;
+  ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.setLineDash([1, 5]);
   ctx.beginPath();
@@ -126,12 +132,15 @@ export function drawRouteArchive(ctx, world) {
   ctx.setLineDash([]);
   for (const point of course) {
     ctx.beginPath();
-    ctx.arc(point.x, point.y, 4.5, 0, TAU);
+    ctx.arc(point.x, point.y, 6.5, 0, TAU);
     ctx.fill();
   }
-  ctx.font = '10px monospace';
+  ctx.globalAlpha = inheritedAlpha * .9;
+  ctx.font = '12px monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('KESTREL ANCHORAGE', 283, 591);
+  ctx.fillText('KESTREL ANCHORAGE', course[0].x, 705);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${visited.length} WORLDS CHARTED`, course.at(-1).x, 705);
   ctx.restore();
 }
